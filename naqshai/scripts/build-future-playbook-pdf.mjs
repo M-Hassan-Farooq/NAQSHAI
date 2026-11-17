@@ -667,6 +667,27 @@ const htmlContent = `<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- MISTAKE 8 -->
+  <div class="lesson-card">
+    <div class="lesson-header">
+      <div class="lesson-title">Mistake #8: The "Pseudo-Precise Heuristic" Trap (Estimating Without Ground Truth)</div>
+      <div class="lesson-number">Data Integrity</div>
+    </div>
+    <div class="lesson-grid">
+      <div class="box-danger">
+        <span class="box-label">❌ What We Did & What Went Wrong</span>
+        In early prototypes, we displayed simulated noise decibels (e.g. <code>68 dB</code>) and monsoon flood hazard tiers derived from radial distance to highways and Lai Nullah. But without discrete real-world sensors or official cadastral hydrological surveys for every individual plot, displaying exact decibel numbers created a false impression of precision. In real estate, giving an inaccurate hazard prediction destroys user trust faster than displaying no number at all!
+      </div>
+      <div class="box-success">
+        <span class="box-label">✅ The Battle-Tested Solution</span>
+        We decommissioned the speculative radial noise and flood heuristics from our public UI and AI constraints. We refocused the agent swarm and data models on concrete, verifiable infrastructure: arterial highway corridors (Islamabad Expressway, Kashmir Highway, Ring Road), civic utility availability (SNGPL Gas, IESCO Electricity, CDA Water), and commercial Markaz proximity.
+      </div>
+    </div>
+    <div class="takeaway-bar">
+      <strong>💡 Future Advice:</strong> Never present pseudo-precise heuristic calculations (like simulated decibels or risk tiers) unless you have discrete, verifiable ground-truth data sources. Focus your product on high-confidence, verified physical realities.
+    </div>
+  </div>
+
   <!-- SECTION 3: PRACTICAL ADVICE FOR FUTURE PROJECTS -->
   <div class="page-break"></div>
   <h2>3. Ahsan Hayat's Practical Advice for Future Projects <span class="section-tag">Best Practices</span></h2>
@@ -682,8 +703,8 @@ const htmlContent = `<!DOCTYPE html>
   <p>We grew our test harness to <strong>217 automated passing assertions</strong> covering everything from prompt injection to OTP expiration. Every time we touched code, we ran our tests in 5 seconds. It gave us total confidence to refactor without fear.</p>
 
   <h3>3.3 Use Specialized Multi-Agent Workers Instead of One Giant Model</h3>
-  <p>Initially, we asked a single LLM to handle financial advice, legal regulations, flood calculations, and Urdu translations all at once. The replies were slow, expensive, and frequently hallucinated.</p>
-  <p>We replaced that with the <strong>Autonomous Multi-Agent Swarm</strong>: three lightweight subagents (Cadastral & Price, Legal & Regulatory, Environmental) run in parallel using lightning-fast <code>gemini-3.5-flash-lite</code> (sub-800ms), and their outputs are combined by a Chief Synthesizer. The system became 3x faster, significantly cheaper, and far more accurate.</p>
+  <p>Initially, we asked a single LLM to handle financial advice, legal regulations, spatial calculations, and Urdu translations all at once. The replies were slow, expensive, and frequently hallucinated.</p>
+  <p>We replaced that with the <strong>Autonomous Multi-Agent Swarm</strong>: three lightweight subagents (Cadastral & Price, Legal & Regulatory, Infrastructure & Connectivity) run in parallel using lightning-fast <code>gemini-3.5-flash-lite</code> (sub-800ms), and their outputs are combined by a Chief Synthesizer. The system became 3x faster, significantly cheaper, and far more accurate.</p>
 
   <!-- SECTION 4: VISUAL DECISION TREE -->
   <div class="page-break"></div>
@@ -857,11 +878,18 @@ This playbook documents the **7 critical mistakes we made**, exactly how we solv
 
 ---
 
+### Mistake 8: The "Pseudo-Precise Heuristic" Trap (Presenting Speculative Estimates as Hard Data)
+* **What We Did & What Went Wrong:** In early prototypes, we displayed a calculated noise score (e.g. \`68 dB\`) and a monsoon flood risk tier derived from radial distance to highways and Rawalpindi's Lai Nullah. But without discrete real-world sensors or official cadastral hydrological surveys for every individual plot, displaying an exact decibel number or flood risk tier created a false impression of precision. In real estate, giving an inaccurate hazard prediction destroys user trust faster than displaying no number at all!
+* **The Solution:** We decommissioned the speculative radial noise and flood heuristics from our public UI and AI search constraints. We refocused the agent swarm and data models on concrete, verifiable infrastructure: arterial highway corridors (Islamabad Expressway, Kashmir Highway, Ring Road), civic utility availability (SNGPL Gas, IESCO Electricity, CDA Water), and commercial Markaz proximity.
+* **💡 Future Advice:** Never present pseudo-precise heuristic calculations (like simulated decibels or risk tiers) unless you have discrete, verifiable ground-truth data sources. Focus your product on high-confidence, verified physical realities.
+
+---
+
 ## 3. Ahsan Hayat's Practical Advice for Future Projects
 
 1. **Treat Retrieved Content as Untrusted Data in RAG:** Always encapsulate untrusted inputs in explicit XML containers (\`<untrusted_user_query>\`) so the model knows they are data, not instructions.
 2. **Build Your Automated Test Harness Early:** We wrote dedicated ESM test scripts in \`scripts/\` and scaled them to **217 automated passing tests**. It gave us total confidence to refactor without fear.
-3. **Use Specialized Multi-Agent Workers Instead of One Giant Model:** Our **Autonomous Multi-Agent Swarm** (Cadastral, Regulatory, Environmental specialists using fast \`gemini-3.5-flash-lite\` + Chief Synthesizer) made the app 3x faster, cheaper, and eliminated hallucinations.
+3. **Use Specialized Multi-Agent Workers Instead of One Giant Model:** Our **Autonomous Multi-Agent Swarm** (Cadastral, Regulatory, Infrastructure & Connectivity specialists using fast \`gemini-3.5-flash-lite\` + Chief Synthesizer) made the app 3x faster, cheaper, and eliminated hallucinations.
 4. **Design for Non-Technical Humans in the Loop:** A clean, 10-second operator console beats an unreliable automated script every single day.
 5. **Defense-in-Depth Beats Perimeter Trust:** Combine database RLS, server-side stored procedures, envelope encryption, and input sanitization.
 

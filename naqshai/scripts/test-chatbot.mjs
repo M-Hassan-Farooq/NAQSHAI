@@ -56,7 +56,7 @@ const TEST_SUITES = [
       {
         id: 'B3',
         prompt: 'safe property near pindi',
-        expectedBehavior: 'Recognize "pindi" as Rawalpindi and evaluate low flood risk properties',
+        expectedBehavior: 'Recognize "pindi" as Rawalpindi and evaluate verified properties with high connectivity',
         interceptorRisk: '"pindi" is not in the hardcoded cities array ["islamabad", "rawalpindi"] -> rawalpindi constraint never set'
       },
       {

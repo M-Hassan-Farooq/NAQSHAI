@@ -954,6 +954,7 @@ const htmlContent = `<!DOCTYPE html>
     </thead>
     <tbody>
       <tr><td><span class="code-pill">676eec8</span></td><td>2026-10-30 11:44</td><td><span class="author-badge author-ahsan">Ahsan Hayat</span></td><td><strong>RAG Security Hardening:</strong> Implementation of all 5 RAG Security Principles: XML boundary delimitation, seller contact masking in LLM context, zero autonomous AI authority, and new adversarial test suite (<code>test-adversarial-prompt-injection.mjs</code>) bringing automated test assertions to <strong>217 / 217 passing checks (100%)</strong>.</td></tr>
+      <tr><td><span class="code-pill">7b419ec</span></td><td>2026-11-11 12:30</td><td><span class="author-badge author-ahsan">Ahsan Hayat</span></td><td><strong>Infrastructure & Civic Ground-Truth Pivot:</strong> Strategic decommissioning of speculative radial environmental heuristics (simulated noise dB and centroid flood risk) in favor of high-confidence arterial highway connectivity, civic utility readiness (SNGPL Gas, IESCO Electricity, CDA Water), and commercial Markaz proximity.</td></tr>
     </tbody>
   </table>
 
