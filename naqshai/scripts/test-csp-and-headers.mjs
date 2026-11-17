@@ -55,6 +55,18 @@ async function runCspTests() {
   const globalRule = headersList.find(r => r.source === '/(.*)');
   assert(Boolean(globalRule), 'Global route pattern "/(.*)" exists for site-wide protection');
 
+  const apiRule = headersList.find(r => r.source === '/api/:path*');
+  assert(Boolean(apiRule), 'API route pattern "/api/:path*" exists for sensitive endpoint cache control');
+
+  const apiHeaderMap = {};
+  if (apiRule) {
+    for (const h of apiRule.headers) {
+      apiHeaderMap[h.key] = h.value;
+    }
+  }
+  assert(apiHeaderMap['Cache-Control']?.includes('no-store'), 'API Cache-Control enforces "no-store" for sensitive dynamic responses');
+  assert(apiHeaderMap['Pragma'] === 'no-cache', 'API Pragma header enforces "no-cache"');
+
   const headerMap = {};
   for (const h of globalRule.headers) {
     headerMap[h.key] = h.value;
@@ -66,6 +78,8 @@ async function runCspTests() {
   assert(headerMap['X-DNS-Prefetch-Control'] === 'on', 'X-DNS-Prefetch-Control is "on"');
   assert(headerMap['Referrer-Policy'] === 'strict-origin-when-cross-origin', 'Referrer-Policy is "strict-origin-when-cross-origin"');
   assert(headerMap['Cross-Origin-Opener-Policy'] === 'same-origin-allow-popups', 'COOP is "same-origin-allow-popups" for safe external links/auth');
+  assert(headerMap['Cross-Origin-Resource-Policy'] === 'same-origin', 'CORP is "same-origin" to eliminate cross-domain data leakage');
+  assert(headerMap['Access-Control-Allow-Origin'] && headerMap['Access-Control-Allow-Origin'] !== '*', 'Access-Control-Allow-Origin is restricted to canonical origin (no wildcard *)');
 
   const hsts = headerMap['Strict-Transport-Security'] || '';
   assert(hsts.includes('max-age=63072000'), 'HSTS enforces 2-year duration (63,072,000s)');

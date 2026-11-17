@@ -10,7 +10,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres_%2B_pgvector-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com)
 [![Google Gen AI](https://img.shields.io/badge/Google_Gen_AI-Gemini_3.5_%26_Flash--Lite-8e75ff?logo=googlegemini&logoColor=white)](https://ai.google.dev)
-[![Tests Passing](https://img.shields.io/badge/Tests-217%20%2F%20217%20Passing%20(100%25)-emerald)](scripts/test-portal-verification-pipeline.mjs)
+[![Tests Passing](https://img.shields.io/badge/Tests-222%20%2F%20222%20Passing%20(100%25)-emerald)](scripts/test-portal-verification-pipeline.mjs)
 [![Zero-Trust Security](https://img.shields.io/badge/Security-AES--256--GCM_Deed_Vault-blue)](lib/documentCipher.js)
 [![Production URL](https://img.shields.io/badge/Live_Deployment-naqshaii.vercel.app-047857)](https://naqshaii.vercel.app/)
 
@@ -96,7 +96,7 @@ NAQSHAI replaces naive classifieds pins with mathematical, spatial, and institut
 | **Vector Engine** | `pgvector` | HNSW Cosine Index | Semantic plot similarity matching (`match_plots` RPC) |
 | **Cryptography** | Node.js `crypto` | Standard Library | AES-256-GCM Deed Vault, HMAC challenge tokens, `timingSafeEqual` |
 | **Icons** | [Lucide React](https://lucide.dev) | `lucide-react@^1.37.0` | Verification badges, hazard icons, navigation |
-| **Testing** | Node ESM Test Scripts | Custom Harness | 5 test suites | 217 passing security assertions |
+| **Testing** | Node ESM Test Scripts | Custom Harness | 6 test suites | 222 passing security assertions |
 
 ---
 

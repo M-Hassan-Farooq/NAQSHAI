@@ -13,7 +13,7 @@
 * **Live Deployment:** [https://naqshaii.vercel.app/](https://naqshaii.vercel.app/)
 * **Founding & Engineering Team:** Hassan (Muhammad Hassan Farooq), Ahsan Hayat, alizy51125
 * **Chronological Span:** August 20, 2026 – November 7, 2026 (79 Days | 137 Commits | 32,344 Net Production Code Lines)
-* **Quality & Test Status:** 5 Automated Test Suites | 217 / 217 Passing Assertions (100% Pass Rate)
+* **Quality & Test Status:** 6 Automated Test Suites | 222 / 222 Passing Assertions (100% Pass Rate)
 
 ### The Core Problem Solved
 Conventional Pakistani property portals (Zameen.com, Graana, OLX) operate as **unverified classifieds billboards**. They monetize listing volume, not transactional integrity. Consequently:
@@ -418,5 +418,5 @@ When pair-programming on NAQSHAI or generating modifications, follow these immut
 2. **Preserve Geodesic Area Tolerances:** Never alter or remove the 90%–110% area match ratio in `lib/areaCalculator.js`. This is the foundational defense against cadastral boundary encroachment.
 3. **Preserve RAG Boundary Isolation & Contact Masking:** When updating conversational routes (`app/api/chat/route.js` or `lib/multiAgentAdvisor.js`), always encapsulate untrusted user input in `<untrusted_user_query>` tags and never place raw seller phone numbers in LLM prompt context.
 4. **Preserve Timing Attack Defenses:** When comparing passphrases, secrets, or challenge signatures, always use constant-time comparisons (`crypto.timingSafeEqual` or `authServer.js:timingSafeEqual`). Never use `===` on security tokens.
-5. **Preserve Documentation & Test Integrity:** Do not delete docstrings or break existing test assertions. If an architectural change is made, update the corresponding test suite in `scripts/` and ensure all 217 tests continue to pass.
+5. **Preserve Documentation & Test Integrity:** Do not delete docstrings or break existing test assertions. If an architectural change is made, update the corresponding test suite in `scripts/` and ensure all 222 tests continue to pass.
 
