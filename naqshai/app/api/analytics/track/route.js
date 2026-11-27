@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/authServer.js';
+import { getClientIp } from '@/lib/operatorRateLimiter.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,8 +57,7 @@ const ipTrackerCache = new Map();
 export async function POST(request) {
   try {
     const ua = request.headers.get('user-agent') || '';
-    const xForwardedFor = request.headers.get('x-forwarded-for') || '';
-    const clientIp = xForwardedFor.split(',')[0].trim() || '127.0.0.1';
+    const clientIp = getClientIp(request);
 
     // Anti-spam throttling
     const now = Date.now();
@@ -71,13 +71,22 @@ export async function POST(request) {
     ipTrackerCache.set(clientIp, recentHits);
 
     const body = await request.json().catch(() => ({}));
-    const visitorId = String(body.visitorId || '').trim();
-    const sessionId = String(body.sessionId || '').trim();
-    const pagePath = String(body.path || '/').slice(0, 255);
+    const rawVisitorId = String(body.visitorId || '').trim().slice(0, 100);
+    const sessionId = String(body.sessionId || '').trim().slice(0, 100);
+    const rawPath = String(body.path || '/').trim().slice(0, 255);
     const rawReferrer = String(body.referrer || '').slice(0, 500);
     const rawQuerySource = String(body.source || '').slice(0, 100);
 
-    // Filter out internal bot crawlers or health checks
+    // Enforce safe path format: must start with single '/', no protocol prefixes (e.g. javascript:, data:, https:)
+    const pagePath =
+      rawPath.startsWith('/') && !rawPath.startsWith('//') && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawPath)
+        ? rawPath
+        : '/';
+
+    // Validate visitorId format: alphanumeric, dashes, underscores only (min 6, max 64 chars)
+    const visitorId = /^[a-zA-Z0-9_-]{6,64}$/.test(rawVisitorId) ? rawVisitorId : '';
+
+    // Filter out invalid/empty visitorId, internal bot crawlers or health checks
     if (!visitorId || !sessionId || ua.includes('Googlebot') || ua.includes('bingbot')) {
       return NextResponse.json({ success: true, ignored: true });
     }

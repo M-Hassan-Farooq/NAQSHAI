@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getBearerToken, isOperatorToken } from '@/lib/authServer';
+import { verifyOperatorRequest } from '@/lib/operatorRateLimiter';
 import { getSupabaseAdminClient } from '@/lib/supabaseClient';
 import { auditListingDocumentsWithVision } from '@/lib/aiDocumentVerifier';
 
@@ -14,9 +14,23 @@ export const runtime = 'nodejs';
  */
 export async function POST(request) {
   try {
-    const token = getBearerToken(request);
-    if (!isOperatorToken(token)) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+    const auth = verifyOperatorRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: auth.error,
+          remainingAttempts: auth.remainingAttempts,
+          lockoutSeconds: auth.lockoutSeconds,
+        },
+        {
+          status: auth.status,
+          headers: {
+            'X-Robots-Tag': 'noindex, nofollow, noarchive',
+            'Cache-Control': 'no-store, private',
+          },
+        }
+      );
     }
 
     const body = await request.json().catch(() => ({}));

@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { embedText } from '@/lib/plotEmbedding';
 import { computeEnvironmentalMetrics } from '@/lib/environmentalMetrics';
 import { checkRegulatoryStatus } from '@/lib/regulatoryRegistry';
+import { checkRateLimit, createRateLimitResponse } from '@/lib/rateLimiter';
 import {
   isCasualGreeting,
   runCadastralAndPriceAgent,
@@ -83,7 +84,9 @@ async function searchVectorPlots(ai, db, queryText) {
         match_count: 10
       });
       if (!error && data && data.length > 0) {
-        return data.map((row) => {
+        return data
+          .filter((row) => row.status !== 'archived' && row.is_verified !== false)
+          .map((row) => {
           const env = computeEnvironmentalMetrics({
             id: row.id,
             title: row.title,
@@ -157,7 +160,8 @@ async function fetchActiveDatabaseInventory(db, targetPlotCode) {
       return [];
     }
 
-    return data.map((row) => {
+    const activeRows = (data || []).filter((row) => row.status !== 'archived' && row.is_verified !== false);
+    return activeRows.map((row) => {
       const seller = row.sellers || null;
       const env = computeEnvironmentalMetrics({
         id: row.id,
@@ -486,6 +490,16 @@ const chatTools = [
 
 export async function POST(req) {
   try {
+    // Abuse & Cost Protection: 10 requests per minute per IP
+    const rateLimitResult = checkRateLimit(req, {
+      bucket: 'chat',
+      maxRequests: 10,
+      windowMs: 60 * 1000,
+    });
+    if (!rateLimitResult.allowed) {
+      return createRateLimitResponse(rateLimitResult);
+    }
+
     let body;
     try {
       body = await req.json();

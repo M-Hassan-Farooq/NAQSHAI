@@ -40,7 +40,17 @@ export function getDocumentEncryptionKey() {
   }
 
   // Resilient server secret fallback: derive 32-byte key from SUPABASE_SERVICE_ROLE_KEY or OPERATOR_PASSPHRASE
-  const seed = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.OPERATOR_PASSPHRASE || 'naqshai-fallback-secure-seed-2026';
+  const seed = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.OPERATOR_PASSPHRASE;
+  if (!seed) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        '[documentCipher] Fatal: No secure encryption secret configured on the server. Set DOCUMENT_ENCRYPTION_KEY, SUPABASE_SERVICE_ROLE_KEY, or OPERATOR_PASSPHRASE.'
+      );
+    }
+    // Local development fallback only
+    cachedKey = crypto.createHash('sha256').update('naqshai-dev-only-local-seed-do-not-use-in-prod').digest();
+    return cachedKey;
+  }
   cachedKey = crypto.createHash('sha256').update(`naqshai-doc-cipher:${seed}`).digest();
   return cachedKey;
 }

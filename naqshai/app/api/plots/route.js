@@ -42,7 +42,10 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Failed to load plots.' }, { status: 500 });
     }
 
-    const plots = (data || []).map((row) => {
+    // Public map feed: exclude archived/unlisted and unverified plots
+    const plots = (data || [])
+      .filter((row) => row.status !== 'archived' && row.is_verified !== false)
+      .map((row) => {
       const plot = formatPlot(row);
       if (!plot.hasGeometry && process.env.NODE_ENV !== 'production') {
         console.warn(

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getBearerToken, isOperatorToken, getAdminClient } from '@/lib/authServer';
+import { getAdminClient } from '@/lib/authServer';
+import { verifyOperatorRequest } from '@/lib/operatorRateLimiter';
 import { verifyListingDocuments } from '@/lib/aiDocumentVerifier';
 
 export const dynamic = 'force-dynamic';
@@ -10,8 +11,23 @@ export async function POST(request, { params }) {
   try {
     const { id } = await params;
 
-    if (!isOperatorToken(getBearerToken(request))) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+    const auth = verifyOperatorRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: auth.error,
+          remainingAttempts: auth.remainingAttempts,
+          lockoutSeconds: auth.lockoutSeconds,
+        },
+        {
+          status: auth.status,
+          headers: {
+            'X-Robots-Tag': 'noindex, nofollow, noarchive',
+            'Cache-Control': 'no-store, private',
+          },
+        }
+      );
     }
 
     const dbAdmin = getAdminClient();

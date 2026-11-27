@@ -8,7 +8,9 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const latStr = searchParams.get('lat');
     const lngStr = searchParams.get('lng');
-    const plotId = searchParams.get('plotId') || 'unknown';
+    const plotId = String(searchParams.get('plotId') || 'unknown').slice(0, 50);
+    const rawMaxDist = parseFloat(searchParams.get('maxDistanceKm') || '5');
+    const maxDistanceKm = Number.isNaN(rawMaxDist) ? 5 : Math.min(Math.max(rawMaxDist, 0.5), 15);
 
     if (!latStr || !lngStr) {
       return NextResponse.json(
@@ -40,6 +42,7 @@ export async function GET(request) {
       {
         plotId,
         coordinates: { lat, lng },
+        maxDistanceKm,
         ...scores
       },
       {

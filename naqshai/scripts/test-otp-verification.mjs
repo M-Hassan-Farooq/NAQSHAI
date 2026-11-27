@@ -21,7 +21,9 @@ import {
   isValidPhone,
   sendOtp,
   verifyOtp,
-  getStoredOtpCode
+  getStoredOtpCode,
+  createChallengeToken,
+  verifyChallengeToken
 } from '../lib/phoneVerification.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -271,6 +273,17 @@ async function runOtpTestSuite() {
     assert(sendResA.isDemoMode === true, 'Correctly auto-selected demo mode in local/hackathon environment');
     assert(sendResA.demoOtp === undefined, 'demoOtp is NOT exposed in response (Option 1 Terminal Security)');
   }
+
+  // Challenge Token Cryptographic Hashing & Anti-Leak Inspection
+  const samplePhone = '+923001234567';
+  const sampleCode = '654321';
+  const sampleExpiry = Date.now() + 300000;
+  const challengeToken = createChallengeToken(samplePhone, sampleCode, sampleExpiry);
+  const rawDecoded = Buffer.from(challengeToken, 'base64url').toString('utf8');
+  assert(!rawDecoded.includes(sampleCode), 'challengeToken does NOT contain the plaintext OTP code');
+  assert(verifyChallengeToken(challengeToken, samplePhone, sampleCode) === true, 'verifyChallengeToken succeeds with correct code');
+  assert(verifyChallengeToken(challengeToken, samplePhone, '000000') === false, 'verifyChallengeToken fails with incorrect code');
+  assert(verifyChallengeToken(challengeToken, '+923009999999', sampleCode) === false, 'verifyChallengeToken fails for mismatched phone');
 
   // -------------------------------------------------------------------------
   // SUITE 9: Next.js API Route Contract & Status Codes Simulation

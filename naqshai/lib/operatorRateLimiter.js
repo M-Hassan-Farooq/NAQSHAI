@@ -22,18 +22,31 @@ const rateLimitStore = globalStore.__naqshaiOperatorRateLimitStore;
 
 /**
  * Extracts client IP from standard request proxy headers.
+ * Prioritizes trusted provider edge headers over client-spoofable X-Forwarded-For.
  */
 export function getClientIp(request) {
   if (!request || !request.headers) return '127.0.0.1';
-  const xForwardedFor = request.headers.get('x-forwarded-for');
-  if (xForwardedFor) {
-    const firstIp = xForwardedFor.split(',')[0].trim();
-    if (firstIp) return firstIp;
-  }
+
+  // 1. Prioritize trusted proxy headers (set and rewritten by edge infrastructure)
   const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
+  if (realIp && realIp.trim()) return realIp.trim();
+
   const cfConnectingIp = request.headers.get('cf-connecting-ip');
-  if (cfConnectingIp) return cfConnectingIp.trim();
+  if (cfConnectingIp && cfConnectingIp.trim()) return cfConnectingIp.trim();
+
+  const vercelForwardedFor = request.headers.get('x-vercel-forwarded-for');
+  if (vercelForwardedFor && vercelForwardedFor.trim()) {
+    const parts = vercelForwardedFor.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[0];
+  }
+
+  // 2. Fall back to the rightmost IP in x-forwarded-for (the IP appended by the closest reverse proxy)
+  const xForwardedFor = request.headers.get('x-forwarded-for');
+  if (xForwardedFor && xForwardedFor.trim()) {
+    const parts = xForwardedFor.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+
   return '127.0.0.1';
 }
 

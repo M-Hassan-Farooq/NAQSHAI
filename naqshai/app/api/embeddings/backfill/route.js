@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
-import { getBearerToken, isOperatorToken, getAdminClient } from '@/lib/authServer';
+import { getAdminClient } from '@/lib/authServer';
+import { verifyOperatorRequest } from '@/lib/operatorRateLimiter';
 import { embedPlotRow } from '@/lib/plotEmbedding';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +18,23 @@ export const dynamic = 'force-dynamic';
 // large inventory — call repeatedly until { remaining: 0 }.
 export async function POST(request) {
   try {
-    if (!isOperatorToken(getBearerToken(request))) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+    const auth = verifyOperatorRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: auth.error,
+          remainingAttempts: auth.remainingAttempts,
+          lockoutSeconds: auth.lockoutSeconds,
+        },
+        {
+          status: auth.status,
+          headers: {
+            'X-Robots-Tag': 'noindex, nofollow, noarchive',
+            'Cache-Control': 'no-store, private',
+          },
+        }
+      );
     }
 
     const apiKey = process.env.GEMINI_API_KEY;

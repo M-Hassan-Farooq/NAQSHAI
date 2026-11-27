@@ -1,8 +1,19 @@
 import { NextResponse } from 'next/server';
 import { sendOtp } from '@/lib/phoneVerification.js';
+import { checkRateLimit, createRateLimitResponse } from '@/lib/rateLimiter.js';
 
 export async function POST(req) {
   try {
+    // Anti-SMS Toll Fraud: 5 OTP dispatches per hour per client IP
+    const rateLimitResult = checkRateLimit(req, {
+      bucket: 'phone_otp_ip',
+      maxRequests: 5,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!rateLimitResult.allowed) {
+      return createRateLimitResponse(rateLimitResult);
+    }
+
     const body = await req.json().catch(() => ({}));
     const { phone } = body;
 

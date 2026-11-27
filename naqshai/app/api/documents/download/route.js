@@ -116,7 +116,16 @@ export async function GET(request) {
 
     const filePath = typeof fileEntry === 'string' ? fileEntry : fileEntry.path;
     const originalName = typeof fileEntry === 'object' ? fileEntry.name : `${field}.pdf`;
-    const mimeType = (typeof fileEntry === 'object' && fileEntry.mimeType) || 'application/pdf';
+
+    // Strict MIME whitelist to prevent browser MIME-sniffing and stored XSS
+    const ALLOWED_MIME_TYPES = new Set([
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ]);
+    const rawMimeType = (typeof fileEntry === 'object' && fileEntry.mimeType) || 'application/pdf';
+    const mimeType = ALLOWED_MIME_TYPES.has(rawMimeType) ? rawMimeType : 'application/pdf';
     const fileHash = typeof fileEntry === 'object' ? fileEntry.sha256 : null;
 
     if (!filePath) {
@@ -178,6 +187,7 @@ export async function GET(request) {
         'Content-Length': String(decryptedBuffer.length),
         'Cache-Control': 'private, no-cache, no-store, must-revalidate',
         'X-Document-SHA256': fileHash || '',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (err) {

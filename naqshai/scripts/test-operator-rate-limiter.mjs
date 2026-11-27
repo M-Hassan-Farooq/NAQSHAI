@@ -72,14 +72,27 @@ function createMockRequest(headersObj) {
   };
 }
 
-// 1. IP Extraction
-console.log('--- 1. Client IP Extraction ---');
+// 1. IP Extraction & Anti-Spoofing
+console.log('--- 1. Client IP Extraction & Anti-Spoofing ---');
 const dummyReq1 = createMockRequest({
   'x-forwarded-for': '203.0.113.195, 70.41.3.18',
 });
-
 const ip1 = getClientIp(dummyReq1);
-assert(ip1 === '203.0.113.195', 'Extracts primary client IP from x-forwarded-for proxy chain');
+assert(ip1 === '70.41.3.18', 'Extracts trusted rightmost proxy IP from x-forwarded-for chain');
+
+const dummyReqWithRealIp = createMockRequest({
+  'x-forwarded-for': '10.0.0.1, 10.0.0.2',
+  'x-real-ip': '198.51.100.55',
+});
+const ipReal = getClientIp(dummyReqWithRealIp);
+assert(ipReal === '198.51.100.55', 'Prioritizes unforgeable x-real-ip over client-supplied x-forwarded-for');
+
+const dummyReqCf = createMockRequest({
+  'x-forwarded-for': '1.2.3.4',
+  'cf-connecting-ip': '198.51.100.77',
+});
+const ipCf = getClientIp(dummyReqCf);
+assert(ipCf === '198.51.100.77', 'Prioritizes cf-connecting-ip over x-forwarded-for');
 
 // 2. Successful Authentication
 console.log('\n--- 2. Valid Authentication ---');

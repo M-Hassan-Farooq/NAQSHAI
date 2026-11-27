@@ -73,8 +73,24 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Unauthorized', detail: authError }, { status: 401 });
     }
 
+    // Payload size guard: 500KB maximum
+    const contentLength = Number(request.headers.get('content-length'));
+    if (Number.isFinite(contentLength) && contentLength > 500 * 1024) {
+      return NextResponse.json(
+        { success: false, error: 'Payload too large: request body exceeds maximum allowed size of 500KB.' },
+        { status: 413 }
+      );
+    }
+
     let body = {};
     try { body = await request.json(); } catch { body = {}; }
+
+    if (body.form_data && JSON.stringify(body.form_data).length > 500 * 1024) {
+      return NextResponse.json(
+        { success: false, error: 'Payload too large: form_data exceeds maximum allowed size of 500KB.' },
+        { status: 413 }
+      );
+    }
 
     const insertRow = {
       user_id: user.id, // ownership is bound to the verified token, not the body

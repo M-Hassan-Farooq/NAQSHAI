@@ -60,14 +60,40 @@ export async function POST(request, { params }) {
     if (!seller.fullName || !seller.phoneNumber) {
       return NextResponse.json({ success: false, error: 'Seller full name and phone number are required.' }, { status: 400 });
     }
-    // Server-side phone verification gate
-    if (seller.phoneVerificationToken) {
-      const isTokenValid = verifyVerificationToken(seller.phoneVerificationToken, seller.phoneNumber);
-      if (!isTokenValid && !seller.phoneVerified) {
-        return NextResponse.json({ success: false, error: 'Phone verification token is invalid or expired. Please re-verify via OTP.' }, { status: 400 });
+    // Server-side phone verification gate:
+    // In production, strictly require a valid cryptographic HMAC token.
+    // Never trust client-supplied boolean flags (e.g. seller.phoneVerified).
+    if (process.env.NODE_ENV === 'production') {
+      if (!seller.phoneVerificationToken) {
+        return NextResponse.json(
+          { success: false, error: 'Phone verification token is required. Please verify your phone number via OTP.' },
+          { status: 400 }
+        );
       }
-    } else if (!seller.phoneVerified && process.env.NODE_ENV === 'production') {
-      return NextResponse.json({ success: false, error: 'Phone verification is required before submitting your listing.' }, { status: 400 });
+      const isTokenValid = verifyVerificationToken(seller.phoneVerificationToken, seller.phoneNumber);
+      if (!isTokenValid) {
+        return NextResponse.json(
+          { success: false, error: 'Phone verification token is invalid or expired. Please re-verify via OTP.' },
+          { status: 400 }
+        );
+      }
+    } else {
+      // Development & test environments: allow local testing if phoneVerified flag is set,
+      // but if a token is provided, enforce that it must be valid.
+      if (seller.phoneVerificationToken) {
+        const isTokenValid = verifyVerificationToken(seller.phoneVerificationToken, seller.phoneNumber);
+        if (!isTokenValid && !seller.phoneVerified) {
+          return NextResponse.json(
+            { success: false, error: 'Phone verification token is invalid or expired.' },
+            { status: 400 }
+          );
+        }
+      } else if (!seller.phoneVerified) {
+        return NextResponse.json(
+          { success: false, error: 'Seller phone number must be verified before submission.' },
+          { status: 400 }
+        );
+      }
     }
 
     // Storage path containment: prevent cross-tenant IDOR / document sniffing

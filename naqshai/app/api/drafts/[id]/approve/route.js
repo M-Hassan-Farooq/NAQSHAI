@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
-import { getBearerToken, isOperatorToken, getAdminClient } from '@/lib/authServer';
+import { getAdminClient } from '@/lib/authServer';
+import { verifyOperatorRequest } from '@/lib/operatorRateLimiter';
 import { normalizeDocuments, persistListing } from '@/lib/publishListing';
 import { embedPlotRow } from '@/lib/plotEmbedding';
 import { checkPolygonConflict } from '@/lib/polygonOverlap';
@@ -48,8 +49,23 @@ export async function POST(request, { params }) {
   try {
     const { id } = await params;
 
-    if (!isOperatorToken(getBearerToken(request))) {
-      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+    const auth = verifyOperatorRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: auth.error,
+          remainingAttempts: auth.remainingAttempts,
+          lockoutSeconds: auth.lockoutSeconds,
+        },
+        {
+          status: auth.status,
+          headers: {
+            'X-Robots-Tag': 'noindex, nofollow, noarchive',
+            'Cache-Control': 'no-store, private',
+          },
+        }
+      );
     }
 
     const dbAdmin = getAdminClient();

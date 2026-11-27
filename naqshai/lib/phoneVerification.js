@@ -25,8 +25,13 @@ function getHmacSecret() {
   return globalStore.__naqshaiHmacSecret;
 }
 
+function hashOtpCode(phone, code) {
+  return crypto.createHmac('sha256', getHmacSecret()).update(`${phone}:${code}`).digest('hex');
+}
+
 export function createChallengeToken(phone, code, expiresAt) {
-  const payload = `${phone}:${code}:${expiresAt}`;
+  const codeHash = hashOtpCode(phone, code);
+  const payload = `${phone}:${codeHash}:${expiresAt}`;
   const sig = crypto.createHmac('sha256', getHmacSecret()).update(payload).digest('hex');
   return Buffer.from(`${payload}:${sig}`).toString('base64url');
 }
@@ -35,16 +40,26 @@ export function verifyChallengeToken(token, phone, inputCode) {
   try {
     if (!token) return false;
     const raw = Buffer.from(token, 'base64url').toString('utf8');
-    const [storedPhone, storedCode, storedExpiresAt, storedSig] = raw.split(':');
-    if (!storedPhone || !storedCode || !storedExpiresAt || !storedSig) return false;
+    const parts = raw.split(':');
+    if (parts.length !== 4) return false;
+    const [storedPhone, storedCodeHash, storedExpiresAt, storedSig] = parts;
+    if (!storedPhone || !storedCodeHash || !storedExpiresAt || !storedSig) return false;
     if (Date.now() > Number(storedExpiresAt)) return false;
     if (storedPhone !== phone) return false;
-    if (storedCode !== inputCode) return false;
-    const expectedSig = crypto.createHmac('sha256', getHmacSecret()).update(`${storedPhone}:${storedCode}:${storedExpiresAt}`).digest('hex');
+
+    // Verify token cryptographic signature
+    const expectedSig = crypto.createHmac('sha256', getHmacSecret()).update(`${storedPhone}:${storedCodeHash}:${storedExpiresAt}`).digest('hex');
     const a = Buffer.from(storedSig, 'hex');
     const b = Buffer.from(expectedSig, 'hex');
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+
+    // Verify OTP code hash using constant-time comparison
+    const expectedCodeHash = hashOtpCode(phone, inputCode);
+    const codeBufA = Buffer.from(storedCodeHash, 'hex');
+    const codeBufB = Buffer.from(expectedCodeHash, 'hex');
+    if (codeBufA.length !== codeBufB.length || !crypto.timingSafeEqual(codeBufA, codeBufB)) return false;
+
+    return true;
   } catch {
     return false;
   }

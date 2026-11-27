@@ -15,10 +15,17 @@ export async function GET(request) {
   const isValidRedirect = next.startsWith('/') && !next.startsWith('//');
   const safeNext = isValidRedirect ? next : '/explore';
 
+  // Anti-Host-Header-Poisoning: In production, strictly anchor redirects to canonical site URL.
+  // Allow request.url only in non-production environments for local development on localhost.
+  const baseUrl =
+    process.env.NODE_ENV === 'production'
+      ? process.env.NEXT_PUBLIC_SITE_URL || 'https://naqshaii.vercel.app'
+      : request.url;
+
   if (errorParam) {
     console.error('[auth/callback] OAuth provider error param:', errorParam);
     return NextResponse.redirect(
-      new URL(`/login?error=${encodeURIComponent(errorParam)}`, request.url)
+      new URL(`/login?error=${encodeURIComponent(errorParam)}`, baseUrl)
     );
   }
 
@@ -31,7 +38,7 @@ export async function GET(request) {
     if (!supabaseUrl || !supabaseAnonKey) {
       console.error('[auth/callback] Supabase credentials missing');
       return NextResponse.redirect(
-        new URL('/login?error=Supabase%20credentials%20missing', request.url)
+        new URL('/login?error=Supabase%20credentials%20missing', baseUrl)
       );
     }
 
@@ -65,14 +72,14 @@ export async function GET(request) {
       const { data: sessionData } = await supabase.auth.getSession();
       if (sessionData?.session) {
         console.log('[auth/callback] Active session verified, proceeding to:', safeNext);
-        return NextResponse.redirect(new URL(safeNext, request.url));
+        return NextResponse.redirect(new URL(safeNext, baseUrl));
       }
 
       return NextResponse.redirect(
-        new URL(`/login?error=${encodeURIComponent(error.message)}`, request.url)
+        new URL(`/login?error=${encodeURIComponent(error.message)}`, baseUrl)
       );
     }
   }
 
-  return NextResponse.redirect(new URL(safeNext, request.url));
+  return NextResponse.redirect(new URL(safeNext, baseUrl));
 }

@@ -42,8 +42,24 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ success: false, error: 'Unauthorized', detail: authError }, { status: 401 });
     }
 
+    // Payload size guard: 500KB maximum
+    const contentLength = Number(request.headers.get('content-length'));
+    if (Number.isFinite(contentLength) && contentLength > 500 * 1024) {
+      return NextResponse.json(
+        { success: false, error: 'Payload too large: request body exceeds maximum allowed size of 500KB.' },
+        { status: 413 }
+      );
+    }
+
     let body = {};
     try { body = await request.json(); } catch { body = {}; }
+
+    if (body.form_data && JSON.stringify(body.form_data).length > 500 * 1024) {
+      return NextResponse.json(
+        { success: false, error: 'Payload too large: form_data exceeds maximum allowed size of 500KB.' },
+        { status: 413 }
+      );
+    }
 
     const db = getUserClient(token);
 
@@ -166,10 +182,21 @@ export async function DELETE(request, { params }) {
       }
 
       if (publishedDraft?.published_plot_id) {
-        const { error: plotError } = await getAdminClient()
+        // Soft-delete plot: mark as archived and unverified rather than hard deleting
+        let { error: plotError } = await getAdminClient()
           .from('plots')
-          .delete()
+          .update({ status: 'archived', is_verified: false })
           .eq('id', publishedDraft.published_plot_id);
+
+        if (plotError && (plotError.code === '42703' || plotError.code === 'PGRST204' || plotError.message?.includes('status'))) {
+          // Graceful fallback if status column has not yet been migrated in database
+          const fallback = await getAdminClient()
+            .from('plots')
+            .update({ is_verified: false })
+            .eq('id', publishedDraft.published_plot_id);
+          plotError = fallback.error;
+        }
+
         if (plotError) {
           return NextResponse.json({ success: false, error: plotError.message }, { status: 500 });
         }
